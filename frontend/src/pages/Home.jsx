@@ -4,7 +4,7 @@ import TaskList from "../components/TaskList";
 import {
   fetchTasks,
   addTask,
-  updateTaskStatus,
+  updateTask,
   deleteTask,
 } from "../services/api";
 
@@ -13,6 +13,8 @@ function Home() {
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [busyTaskIds, setBusyTaskIds] = useState(() => new Set());
 
   const loadTasks = async () => {
     try {
@@ -22,7 +24,6 @@ function Home() {
       setTasks(res.data);
     } catch (err) {
       setError(err.message || "Failed to load tasks. Please try again.");
-      console.error(err);
     } finally {
       setLoading(false);
     }
@@ -33,39 +34,55 @@ function Home() {
   }, []);
 
   const handleAdd = async (title) => {
+    setIsSubmitting(true);
     try {
       const res = await addTask(title);
       setTasks((prev) => [res.data, ...prev]);
       setError(null);
-    } catch (err) {
-      setError(err.message || "Failed to add task. Please try again.");
-      console.error(err);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
-  const handleStatusChange = async (id, completed) => {
+  const runTaskAction = async (id, action) => {
+    setBusyTaskIds((prev) => new Set(prev).add(id));
     try {
-      const res = await updateTaskStatus(id, completed);
+      await action();
+      setError(null);
+      return true;
+    } catch (err) {
+      setError(err.message || "The task could not be updated. Please try again.");
+      return false;
+    } finally {
+      setBusyTaskIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+    }
+  };
+
+  const handleStatusChange = (id, completed) =>
+    runTaskAction(id, async () => {
+      const res = await updateTask(id, { completed });
       setTasks((prev) =>
         prev.map((t) => (t._id === id ? res.data : t))
       );
-      setError(null);
-    } catch (err) {
-      setError(err.message || "Failed to update task. Please try again.");
-      console.error(err);
-    }
-  };
+    });
 
-  const handleDelete = async (id) => {
-    try {
+  const handleEdit = (id, title) =>
+    runTaskAction(id, async () => {
+      const res = await updateTask(id, { title });
+      setTasks((prev) =>
+        prev.map((task) => (task._id === id ? res.data : task))
+      );
+    });
+
+  const handleDelete = (id) =>
+    runTaskAction(id, async () => {
       await deleteTask(id);
       setTasks((prev) => prev.filter((t) => t._id !== id));
-      setError(null);
-    } catch (err) {
-      setError(err.message || "Failed to delete task. Please try again.");
-      console.error(err);
-    }
-  };
+    });
 
   const filteredTasks =
     filter === "all"
@@ -82,15 +99,15 @@ function Home() {
         </div>
 
         {error && (
-          <div className="error">
+          <div className="error" role="alert">
             <div className="error-content">{error}</div>
             <button className="error-retry-btn" onClick={loadTasks}>
-              Retry
+              Reload tasks
             </button>
           </div>
         )}
 
-        <TaskForm onAdd={handleAdd} />
+        <TaskForm onAdd={handleAdd} isSubmitting={isSubmitting} />
 
         <div className="filters">
           <button
@@ -115,11 +132,13 @@ function Home() {
 
         {loading ? (
           <div className="loading">Loading tasks...</div>
-        ) : (
+        ) : error && tasks.length === 0 ? null : (
           <TaskList
             tasks={filteredTasks}
+            onEdit={handleEdit}
             onStatusChange={handleStatusChange}
             onDelete={handleDelete}
+            busyTaskIds={busyTaskIds}
           />
         )}
       </div>
