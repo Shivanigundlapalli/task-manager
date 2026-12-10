@@ -1,6 +1,12 @@
 import TaskItem from "./TaskItem.jsx";
 
-function TaskList({ tasks, onStatusChange, onDelete }) {
+function TaskList({
+  tasks,
+  onEdit,
+  onStatusChange,
+  onDelete,
+  busyTaskIds,
+}) {
   if (tasks.length === 0) {
     return <p className="empty-state">No tasks found</p>;
   }
@@ -11,8 +17,10 @@ function TaskList({ tasks, onStatusChange, onDelete }) {
         <TaskItem
           key={task._id}
           task={task}
+          onEdit={onEdit}
           onStatusChange={onStatusChange}
           onDelete={onDelete}
+          isBusy={busyTaskIds.has(task._id)}
         />
       ))}
     </ul>

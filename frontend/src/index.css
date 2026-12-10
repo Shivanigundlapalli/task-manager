@@ -259,6 +259,31 @@ body {
   font-size: 15px;
 }
 
+.task-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.edit-input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--primary);
+  border-radius: 6px;
+  font: inherit;
+}
+
+.edit-input:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--primary-light);
+}
+
+.task-error {
+  display: block;
+  margin-top: 4px;
+  color: var(--danger);
+  font-size: 12px;
+}
+
 .task-item.completed .task-title {
   text-decoration: line-through;
   color: var(--success);
@@ -324,6 +349,31 @@ body {
   width: 100%;
   min-height: 36px;
   touch-action: manipulation;
+}
+
+.task-action-btn {
+  padding: 9px 11px;
+  border: 1px solid var(--border-dark);
+  background: #ffffff;
+  color: var(--text-primary);
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+  min-height: 36px;
+  touch-action: manipulation;
+}
+
+.task-action-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.task-action-btn:disabled,
+.delete-btn:disabled,
+.add-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .delete-btn:hover {
@@ -554,6 +604,10 @@ body {
     width: auto;
     gap: 9px;
     align-items: center;
+  }
+
+  .task-action-btn {
+    width: auto;
   }
 
   .status-select {

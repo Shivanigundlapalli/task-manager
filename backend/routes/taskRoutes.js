@@ -8,9 +8,12 @@ import {
 
 const router = express.Router();
 
-router.get("/", getTasks);
-router.post("/", createTask);
-router.put("/:id", updateTask);
-router.delete("/:id", deleteTask);
+const asyncHandler = (handler) => (req, res, next) =>
+  Promise.resolve(handler(req, res, next)).catch(next);
+
+router.get("/", asyncHandler(getTasks));
+router.post("/", asyncHandler(createTask));
+router.put("/:id", asyncHandler(updateTask));
+router.delete("/:id", asyncHandler(deleteTask));
 
 export default router;
